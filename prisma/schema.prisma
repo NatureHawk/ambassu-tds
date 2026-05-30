@@ -1,0 +1,232 @@
+// Ambassu Motor TDS Management System - Database Schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Authentication & Users ────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  ENGINEER
+  VIEWER
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          Role      @default(ENGINEER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  enquiries     Enquiry[]
+
+  @@map("users")
+}
+
+// ─── Catalog & Motor Data ──────────────────────────────────────────────────────
+
+enum CatalogStatus {
+  UPLOADING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model UploadedCatalog {
+  id            String        @id @default(cuid())
+  fileName      String
+  originalName  String
+  filePath      String
+  fileSize      Int
+  catalogType   String        @default("technical") // technical | pricing
+  status        CatalogStatus @default(UPLOADING)
+  pageCount     Int?
+  extractedRows Int?
+  errorMessage  String?
+  uploadedBy    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  reviewItems   ReviewQueueItem[]
+
+  @@map("uploaded_catalogs")
+}
+
+enum MotorType {
+  THREE_PHASE
+  SINGLE_PHASE
+  BRAKE_MOTOR
+}
+
+model MotorSeries {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  motorType   MotorType
+  phase       String?
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  models      MotorModel[]
+
+  @@map("motor_series")
+}
+
+model MotorModel {
+  id              String      @id @default(cuid())
+  seriesId        String
+  model           String
+  poleCount       Int?
+  powerKw         Float?
+  rpm             Int?
+  efficiency      Float?
+  powerFactor     Float?
+  current         Float?
+  weight          Float?
+  frameSize       String?
+  voltage         String?
+  frequency       String?
+  efficiencyClass String?
+  duty            String?
+  mounting        String?
+  cooling         String?
+  protection      String?
+  sourceFile      String?
+  sourcePage      Int?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  series          MotorSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  brakeData       BrakeData[]
+
+  @@map("motor_models")
+}
+
+model BrakeData {
+  id            String     @id @default(cuid())
+  motorModelId  String
+  brakeType     String?
+  brakeTorque   Float?
+  brakePower    Float?
+  cutInTime     Float?
+  cutOutTime    Float?
+  createdAt     DateTime   @default(now())
+
+  motorModel    MotorModel @relation(fields: [motorModelId], references: [id], onDelete: Cascade)
+
+  @@map("brake_data")
+}
+
+// ─── Pricing Rules (Phase 2 preparation) ───────────────────────────────────────
+
+model PricingRule {
+  id          String   @id @default(cuid())
+  ruleName    String
+  ruleType    String
+  value       Float?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("pricing_rules")
+}
+
+// ─── Review Queue ──────────────────────────────────────────────────────────────
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EDITED
+}
+
+model ReviewQueueItem {
+  id            String         @id @default(cuid())
+  catalogId     String
+  sourceFile    String
+  sourcePage    Int?
+  extractedData Json           // Raw extracted fields as JSON
+  status        ReviewStatus   @default(PENDING)
+  reviewedBy    String?
+  reviewNotes   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  catalog       UploadedCatalog @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+
+  @@map("review_queue")
+}
+
+// ─── Enquiries ─────────────────────────────────────────────────────────────────
+
+enum EnquiryStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+model Enquiry {
+  id               String        @id @default(cuid())
+  customerName     String
+  projectName      String
+  enquiryReference String?
+  status           EnquiryStatus @default(DRAFT)
+  createdBy        String
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  creator          User          @relation(fields: [createdBy], references: [id])
+  specs            EnquirySpec[]
+  datasheets       GeneratedDatasheet[]
+
+  @@map("enquiries")
+}
+
+model EnquirySpec {
+  id              String   @id @default(cuid())
+  enquiryId       String
+  motorType       String?
+  powerKw         Float?
+  voltage         String?
+  frequency       String?
+  poleCount       Int?
+  efficiencyClass String?
+  duty            String?
+  mounting        String?
+  cooling         String?
+  protection      String?
+  remarks         String?
+
+  // Recommendation results (filled after matching)
+  selectedModel   String?
+  selectedData    Json?    // Full motor spec snapshot at time of selection
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  enquiry         Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@map("enquiry_specs")
+}
+
+// ─── Generated Datasheets ──────────────────────────────────────────────────────
+
+model GeneratedDatasheet {
+  id          String   @id @default(cuid())
+  enquiryId   String
+  pdfUrl      String
+  pdfPath     String?
+  generatedAt DateTime @default(now())
+
+  enquiry     Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@map("generated_datasheets")
+}
