@@ -9,6 +9,7 @@ import {
   Settings,
   LogOut,
   Zap,
+  Calculator,
 } from 'lucide-react';
 
 interface UserInfo {
@@ -24,7 +25,8 @@ interface SidebarProps {
 const navLinks = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/enquiries', label: 'Enquiries', icon: FileText },
-  { href: '/review', label: 'Review Queue', icon: CheckSquare },
+  { href: '/price-estimator', label: 'Price Estimator', icon: Calculator },
+  { href: '/review', label: 'Catalog Verify', icon: CheckSquare },
   { href: '/admin/catalogs', label: 'Catalog Manager', icon: FolderOpen },
 ];
 

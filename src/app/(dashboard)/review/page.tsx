@@ -2,198 +2,131 @@
 
 import React, { useState, useEffect } from 'react';
 import PageHeader from '@/components/layout/PageHeader';
-import { CheckSquare, Search, Filter, Check, X, AlertCircle } from 'lucide-react';
+import { CheckSquare, Database, Clock, CheckCircle2, AlertCircle, ChevronRight, Plus } from 'lucide-react';
+import Link from 'next/link';
 
-export default function ReviewQueuePage() {
-  const [items, setItems] = useState<any[]>([]);
+interface CatalogTile {
+  id: string;
+  name: string;
+  friendlyName: string;
+  motorType: string;
+  recordCount: number;
+  importDate: string;
+  verified: boolean;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+}
+
+export default function CatalogVerifyPage() {
+  const [catalogs, setCatalogs] = useState<CatalogTile[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [statusFilter, setStatusFilter] = useState('PENDING');
 
   useEffect(() => {
-    fetchItems();
-  }, [statusFilter]);
+    fetch('/api/catalog-verify')
+      .then(res => res.json())
+      .then(data => {
+        setCatalogs(data);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
 
-  const fetchItems = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/review?status=${statusFilter}`);
-      const data = await res.json();
-      setItems(data.items || []);
-    } catch (error) {
-      console.error('Failed to fetch review items', error);
-    } finally {
-      setLoading(false);
+  const getStatusBadge = (cat: CatalogTile) => {
+    if (cat.verified) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+        </span>
+      );
     }
-  };
-
-  const toggleSelect = (id: string) => {
-    const newSet = new Set(selectedIds);
-    if (newSet.has(id)) newSet.delete(id);
-    else newSet.add(id);
-    setSelectedIds(newSet);
-  };
-
-  const handleBulkAction = async (action: 'approve' | 'reject') => {
-    if (selectedIds.size === 0) return;
-    try {
-      const res = await fetch('/api/review', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, ids: Array.from(selectedIds) }),
-      });
-      if (res.ok) {
-        setSelectedIds(new Set());
-        fetchItems();
-      }
-    } catch (error) {
-      console.error(`Failed to bulk ${action}`, error);
-    }
-  };
-
-  const handleSingleAction = async (id: string, action: 'approve' | 'reject') => {
-    try {
-      const res = await fetch(`/api/review/${id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }),
-      });
-      if (res.ok) fetchItems();
-    } catch (error) {
-      console.error(`Failed to ${action} item`, error);
-    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-500/15 text-red-400 border border-red-500/30">
+        <AlertCircle className="w-3.5 h-3.5" /> Unverified
+      </span>
+    );
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Review Queue"
-        subtitle="Verify extracted catalog data before adding to database"
+        title="Catalog Verification"
+        subtitle="Verify imported motor catalogs against original source documents"
         actions={
-          <div className="flex gap-2">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="input-engineering bg-slate-800 text-sm"
-            >
-              <option value="PENDING">Pending Review</option>
-              <option value="APPROVED">Approved</option>
-              <option value="REJECTED">Rejected</option>
-              <option value="ALL">All Items</option>
-            </select>
-          </div>
+          <Link href="/review/new" className="btn btn-primary flex items-center gap-2">
+            <Plus className="w-4 h-4" /> Create New Catalog
+          </Link>
         }
       />
 
-      {selectedIds.size > 0 && (
-        <div className="bg-slate-800 border border-blueprint p-3 flex justify-between items-center rounded-md">
-          <span className="text-cyan text-sm">{selectedIds.size} items selected</span>
-          <div className="flex gap-2">
-            <button onClick={() => handleBulkAction('approve')} className="btn btn-primary btn-sm">
-              <Check className="w-4 h-4 mr-1" /> Approve Selected
-            </button>
-            <button onClick={() => handleBulkAction('reject')} className="btn btn-danger btn-sm">
-              <X className="w-4 h-4 mr-1" /> Reject Selected
-            </button>
-          </div>
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="card-engineering p-6 animate-pulse">
+              <div className="h-5 skeleton w-3/4 mb-4"></div>
+              <div className="h-4 skeleton w-1/2 mb-2"></div>
+              <div className="h-4 skeleton w-1/3"></div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {catalogs.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/review/${cat.id}`}
+              className="group block"
+            >
+              <div className={`card-engineering p-6 transition-all duration-200 cursor-pointer
+                group-hover:border-cyan/50 group-hover:shadow-lg group-hover:shadow-cyan/5
+                ${cat.verified ? 'border-emerald-500/20' : 'border-slate-700'}
+              `}>
+                {/* Header */}
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className={`flex items-center justify-center w-10 h-10 rounded-lg ${
+                      cat.verified ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-cyan/10 border-cyan/20'
+                    } border`}>
+                      <Database className={`w-5 h-5 ${cat.verified ? 'text-emerald-400' : 'text-cyan'}`} />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-200 group-hover:text-cyan transition-colors">
+                        {cat.name}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">{cat.friendlyName}</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-cyan transition-colors" />
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider">Records</p>
+                    <p className="text-lg font-bold text-slate-200 font-mono">{cat.recordCount}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider">Imported</p>
+                    <p className="text-sm text-slate-300">
+                      {new Date(cat.importDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-between pt-3 border-t border-slate-700/50">
+                  {getStatusBadge(cat)}
+                  {cat.verified && cat.verifiedAt && (
+                    <span className="text-xs text-slate-500 flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {new Date(cat.verifiedAt).toLocaleDateString('en-GB')}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </Link>
+          ))}
         </div>
       )}
-
-      <div className="card-engineering overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th className="w-10">
-                  <input
-                    type="checkbox"
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedIds(new Set(items.map((i) => i.id)));
-                      } else {
-                        setSelectedIds(new Set());
-                      }
-                    }}
-                    checked={items.length > 0 && selectedIds.size === items.length}
-                    className="rounded border-slate-600 bg-slate-800 text-cyan focus:ring-cyan"
-                  />
-                </th>
-                <th>Source</th>
-                <th>Model</th>
-                <th>Power (kW)</th>
-                <th>RPM</th>
-                <th>Eff %</th>
-                <th>PF</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                [...Array(5)].map((_, i) => (
-                  <tr key={i}>
-                    <td colSpan={8} className="p-4">
-                      <div className="h-6 skeleton w-full"></div>
-                    </td>
-                  </tr>
-                ))
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400">
-                    <CheckSquare className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-                    <p>No items in the review queue.</p>
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(item.id)}
-                        onChange={() => toggleSelect(item.id)}
-                        className="rounded border-slate-600 bg-slate-800 text-cyan focus:ring-cyan"
-                      />
-                    </td>
-                    <td>
-                      <div className="text-sm font-medium">{item.sourceFile}</div>
-                      <div className="text-xs text-slate-400">Pg {item.sourcePage}</div>
-                    </td>
-                    <td className="font-mono text-cyan">{item.extractedData.model || '-'}</td>
-                    <td>{item.extractedData.powerKw || '-'}</td>
-                    <td>{item.extractedData.rpm || '-'}</td>
-                    <td>{item.extractedData.efficiency || '-'}</td>
-                    <td>{item.extractedData.powerFactor || '-'}</td>
-                    <td>
-                      {item.status === 'PENDING' ? (
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => handleSingleAction(item.id, 'approve')}
-                            className="text-success hover:text-success-dim transition-colors"
-                            title="Approve"
-                          >
-                            <Check className="w-5 h-5" />
-                          </button>
-                          <button
-                            onClick={() => handleSingleAction(item.id, 'reject')}
-                            className="text-danger hover:text-danger-dim transition-colors"
-                            title="Reject"
-                          >
-                            <X className="w-5 h-5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <span className={`badge ${item.status === 'APPROVED' ? 'badge-success' : 'badge-danger'}`}>
-                          {item.status}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 }

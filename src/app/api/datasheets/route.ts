@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import path from 'path';
+import { mkdir } from 'fs/promises';
+import { createWriteStream } from 'fs';
+import { renderToStream } from '@react-pdf/renderer';
+import { DatasheetTemplate } from '@/lib/pdf/DatasheetTemplate';
+import React from 'react';
 
 // GET - List all generated datasheets
 export async function GET() {
@@ -62,20 +67,37 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Generate a placeholder PDF path and URL
-    // Actual PDF rendering will be added in a future iteration
+    // Prepare directory
+    const generatedDir = path.join(process.cwd(), 'generated');
+    await mkdir(generatedDir, { recursive: true });
+
     const timestamp = Date.now();
     const fileName = `TDS-${enquiry.enquiryReference || enquiryId}-${timestamp}.pdf`;
-    const pdfPath = path.join(process.cwd(), 'generated', fileName);
-    const pdfUrl = `/api/datasheets/download/${fileName}`;
+    const pdfPath = path.join(generatedDir, fileName);
+
+    // Render PDF to stream and pipe to file
+    const stream = await renderToStream(React.createElement(DatasheetTemplate, { enquiry }));
+    
+    await new Promise<void>((resolve, reject) => {
+      const writeStream = createWriteStream(pdfPath);
+      stream.pipe(writeStream);
+      writeStream.on('finish', () => resolve());
+      writeStream.on('error', reject);
+    });
 
     // Create datasheet record
     const datasheet = await prisma.generatedDatasheet.create({
       data: {
         enquiryId,
-        pdfUrl,
+        pdfUrl: '', // Temp, will update with ID below
         pdfPath,
       },
+    });
+
+    // Update with real URL using its own ID
+    const finalDatasheet = await prisma.generatedDatasheet.update({
+      where: { id: datasheet.id },
+      data: { pdfUrl: `/api/datasheets/${datasheet.id}?download=true` },
       include: {
         enquiry: {
           select: {
@@ -94,7 +116,7 @@ export async function POST(req: NextRequest) {
       data: { status: 'COMPLETED' },
     });
 
-    return NextResponse.json(datasheet, { status: 201 });
+    return NextResponse.json(finalDatasheet, { status: 201 });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to generate datasheet';
     return NextResponse.json({ error: message }, { status: 500 });

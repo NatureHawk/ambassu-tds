@@ -54,8 +54,6 @@ model UploadedCatalog {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  reviewItems   ReviewQueueItem[]
-
   @@map("uploaded_catalogs")
 }
 
@@ -63,6 +61,7 @@ enum MotorType {
   THREE_PHASE
   SINGLE_PHASE
   BRAKE_MOTOR
+  SQUIRREL_CAGE
 }
 
 model MotorSeries {
@@ -71,6 +70,9 @@ model MotorSeries {
   motorType   MotorType
   phase       String?
   description String?
+  verified    Boolean   @default(false)
+  verifiedBy  String?
+  verifiedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -85,6 +87,7 @@ model MotorModel {
   model           String
   poleCount       Int?
   powerKw         Float?
+  powerHp         Float?
   rpm             Int?
   efficiency      Float?
   powerFactor     Float?
@@ -98,6 +101,14 @@ model MotorModel {
   mounting        String?
   cooling         String?
   protection      String?
+  listPrice       Float?
+  brakeSize       Int?
+  paintShade      String?
+  ambientTemp     String?
+  insulationClass String?
+  tempRise        String?
+  enclosure       String?
+  motorCategory   String?
   sourceFile      String?
   sourcePage      Int?
   createdAt       DateTime    @default(now())
@@ -124,44 +135,25 @@ model BrakeData {
   @@map("brake_data")
 }
 
-// ─── Pricing Rules (Phase 2 preparation) ───────────────────────────────────────
+// ─── Pricing Rules (Cash Extras & Modifiers) ───────────────────────────────────
 
 model PricingRule {
-  id          String   @id @default(cuid())
-  ruleName    String
-  ruleType    String
-  value       Float?
-  description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(cuid())
+  category      String   // ELECTRICAL, MECHANICAL, HAZARDOUS, ACCESSORIES, TESTING, SPECIAL
+  section       String   // e.g. "1.1", "2.7", "5.1"
+  ruleName      String
+  ruleType      String   // PERCENTAGE, FIXED_AMOUNT, MULTIPLIER, ON_REQUEST
+  value         Float?   // percentage or fixed amount
+  unit          String?  // % or INR
+  applicability String?  // frame range or conditions
+  description   String?  @db.Text
+  notes         String?  @db.Text
+  sourceFile    String?
+  sourcePage    Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@map("pricing_rules")
-}
-
-// ─── Review Queue ──────────────────────────────────────────────────────────────
-
-enum ReviewStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  EDITED
-}
-
-model ReviewQueueItem {
-  id            String         @id @default(cuid())
-  catalogId     String
-  sourceFile    String
-  sourcePage    Int?
-  extractedData Json           // Raw extracted fields as JSON
-  status        ReviewStatus   @default(PENDING)
-  reviewedBy    String?
-  reviewNotes   String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-
-  catalog       UploadedCatalog @relation(fields: [catalogId], references: [id], onDelete: Cascade)
-
-  @@map("review_queue")
 }
 
 // ─── Enquiries ─────────────────────────────────────────────────────────────────

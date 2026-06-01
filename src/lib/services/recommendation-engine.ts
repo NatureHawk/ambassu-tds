@@ -5,6 +5,7 @@ export interface MotorRecommendation {
   model: string;
   seriesName: string;
   powerKw: number | null;
+  powerHp: number | null;
   poleCount: number | null;
   rpm: number | null;
   efficiency: number | null;
@@ -19,6 +20,8 @@ export interface MotorRecommendation {
   mounting: string | null;
   cooling: string | null;
   protection: string | null;
+  listPrice: number | null;
+  motorCategory: string | null;
   matchScore: number;
   matchReasons: string[];
 }
@@ -204,6 +207,7 @@ export async function findRecommendations(
         model: motor.model,
         seriesName: motor.series.name,
         powerKw: motor.powerKw,
+        powerHp: motor.powerHp,
         poleCount: motor.poleCount,
         rpm: motor.rpm,
         efficiency: motor.efficiency,
@@ -218,6 +222,8 @@ export async function findRecommendations(
         mounting: motor.mounting,
         cooling: motor.cooling,
         protection: motor.protection,
+        listPrice: motor.listPrice,
+        motorCategory: motor.motorCategory,
         matchScore: score,
         matchReasons: reasons,
       };
