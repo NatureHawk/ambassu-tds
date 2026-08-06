@@ -134,6 +134,8 @@ export interface EnquirySpec {
   remarks: string | null;
   selectedModel: string | null;
   selectedData: Record<string, unknown> | null;
+  reviewedData: Record<string, unknown> | null;
+  reviewStatus: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -187,3 +189,40 @@ export interface DashboardStats {
   pendingReviews: number;
   recentEnquiries: Enquiry[];
 }
+
+// ─── Drawing Types ────────────────────────────────────────────────────────────
+
+export interface DrawingCatalog {
+  id: string;
+  motorType: string;
+  motorTypeLabel: string;
+  templateFileName: string;
+  templateFilePath: string;
+  verified: boolean;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  _count?: { dimensions: number };
+  dimensions?: DrawingDimension[];
+}
+
+export interface DrawingDimension {
+  id: string;
+  drawingCatalogId: string;
+  frameSize: string;
+  dimensions: Record<string, number>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GeneratedDrawing {
+  id: string;
+  enquiryId: string;
+  pdfUrl: string;
+  pdfPath: string | null;
+  motorType: string | null;
+  frameSize: string | null;
+  generatedAt: string;
+}
+

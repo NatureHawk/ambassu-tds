@@ -1,6 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -10,32 +8,65 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# Next.js
 /.next/
 /out/
-
-# production
 /build
 
-# misc
-.DS_Store
-*.pem
+# Database
+prisma/data/*.db
+prisma/data/*.db-journal
 
-# debug
+# Generated output
+/generated/
+
+# Uploaded files (user data, not source)
+/uploads/*.pdf
+/uploads/drawings/
+/uploads/pdf-assets/
+/uploads/pdf-editor/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Testing / Coverage
+/coverage
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Debug logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# Certificates
+*.pem
 
-# vercel
-.vercel
-
-# typescript
+# TypeScript build
 *.tsbuildinfo
 next-env.d.ts
+
+# Vercel
+.vercel
+
+# Temp/scratch scripts
+temp.js
+test-*.js
+check-db.js
+fix-*.js
+read-full.js
+extract-pdf-pages.js
+pdf-extract-output.txt
+pdf-pages-*.txt
+cg-full-text.txt

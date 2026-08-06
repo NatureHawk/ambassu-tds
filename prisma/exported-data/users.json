@@ -1,0 +1,11 @@
+[
+  {
+    "id": "cmptjdm8a0006dghgun2jy0ch",
+    "name": "Demo Admin",
+    "email": "admin@ambassu.com",
+    "passwordHash": "$2b$10$A7uUa4VALCaGOKws7HapJe1A8j9A3SVpwwgadNDVCca0m5TmnJjqG",
+    "role": "ADMIN",
+    "createdAt": "2026-05-31T08:47:15.659Z",
+    "updatedAt": "2026-06-01T16:32:52.034Z"
+  }
+]

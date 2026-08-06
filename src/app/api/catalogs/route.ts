@@ -9,7 +9,6 @@ export async function GET() {
   try {
     const catalogs = await prisma.uploadedCatalog.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { reviewItems: true } } },
     });
     return NextResponse.json(catalogs);
   } catch (error: unknown) {

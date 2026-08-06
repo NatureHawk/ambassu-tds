@@ -280,19 +280,6 @@ export async function processCatalogPDF(
     const result = await extractMotorDataFromPDF(filePath, originalName);
     
     if (result.success && result.extractedRows.length > 0) {
-      // Create review queue items for each extracted row
-      const reviewItems = result.extractedRows.map(row => ({
-        catalogId,
-        sourceFile: originalName,
-        sourcePage: row.sourcePage || null,
-        extractedData: JSON.parse(JSON.stringify(row)),
-        status: 'PENDING' as const,
-      }));
-      
-      await prisma.reviewQueueItem.createMany({
-        data: reviewItems,
-      });
-      
       // Update catalog status
       await prisma.uploadedCatalog.update({
         where: { id: catalogId },

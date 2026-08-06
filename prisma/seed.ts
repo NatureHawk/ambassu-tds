@@ -84,20 +84,20 @@ async function main() {
 
   // ─── Pricing Rules (Phase 2 preparation) ──────────────────────────────────
   const pricingRules = [
-    { ruleName: 'VFD Compatible', ruleType: 'addon', value: 15.0, description: 'Additional cost percentage for VFD-compatible winding' },
-    { ruleName: 'Special Voltage', ruleType: 'addon', value: 10.0, description: 'Additional cost percentage for non-standard voltage' },
-    { ruleName: 'Class H Insulation', ruleType: 'addon', value: 12.0, description: 'Additional cost percentage for Class H insulation upgrade' },
-    { ruleName: 'IP66 Protection', ruleType: 'addon', value: 20.0, description: 'Additional cost percentage for IP66 protection rating' },
-    { ruleName: 'Special Mounting', ruleType: 'addon', value: 8.0, description: 'Additional cost percentage for non-standard mounting arrangement' },
-    { ruleName: 'Tropical Climate', ruleType: 'addon', value: 5.0, description: 'Additional cost percentage for tropical climate protection' },
-    { ruleName: 'Anti-Condensation Heater', ruleType: 'addon', value: 7.0, description: 'Additional cost for anti-condensation space heater' },
+    { ruleName: 'VFD Compatible', ruleType: 'addon', value: 15.0, description: 'Additional cost percentage for VFD-compatible winding', category: 'ELECTRICAL', section: '1.1' },
+    { ruleName: 'Special Voltage', ruleType: 'addon', value: 10.0, description: 'Additional cost percentage for non-standard voltage', category: 'ELECTRICAL', section: '1.2' },
+    { ruleName: 'Class H Insulation', ruleType: 'addon', value: 12.0, description: 'Additional cost percentage for Class H insulation upgrade', category: 'ELECTRICAL', section: '1.3' },
+    { ruleName: 'IP66 Protection', ruleType: 'addon', value: 20.0, description: 'Additional cost percentage for IP66 protection rating', category: 'MECHANICAL', section: '2.1' },
+    { ruleName: 'Special Mounting', ruleType: 'addon', value: 8.0, description: 'Additional cost percentage for non-standard mounting arrangement', category: 'MECHANICAL', section: '2.2' },
+    { ruleName: 'Tropical Climate', ruleType: 'addon', value: 5.0, description: 'Additional cost percentage for tropical climate protection', category: 'SPECIAL', section: '5.1' },
+    { ruleName: 'Anti-Condensation Heater', ruleType: 'addon', value: 7.0, description: 'Additional cost for anti-condensation space heater', category: 'ACCESSORIES', section: '4.1' },
   ];
 
   for (const rule of pricingRules) {
-    await prisma.pricingRule.upsert({
-      where: { id: rule.ruleName },
-      update: {},
-      create: rule,
+    await prisma.pricingRule.create({
+      data: rule,
+    }).catch(() => {
+      // Ignore duplicate errors on re-seed
     });
   }
   console.log(`  ✓ Pricing rules: ${pricingRules.length} rules`);

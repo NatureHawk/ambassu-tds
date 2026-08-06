@@ -130,7 +130,7 @@ export default function NewEnquiryPage() {
             powerKw: specs.powerKw ? parseFloat(specs.powerKw) : null,
             poleCount: specs.poleCount ? parseInt(specs.poleCount) : null,
             selectedModel: selectedMotor?.model || null,
-            selectedData: {
+            selectedData: selectedMotor ? {
               ...selectedMotor,
               terminalBoxPos: specs.terminalBoxPos,
               noOfTerminals: specs.noOfTerminals,
@@ -142,7 +142,7 @@ export default function NewEnquiryPage() {
                 finalPrice: priceData.total,
                 appliedRules: Object.values(selectedRules),
               }
-            } || null,
+            } : null,
           }
         }),
       });
@@ -262,6 +262,7 @@ export default function NewEnquiryPage() {
                   <option value="SQUIRREL_CAGE">Squirrel Cage</option>
                   <option value="BRAKE_MOTOR">Brake Motor</option>
                   <option value="SINGLE_PHASE">Single Phase</option>
+                  <option value="THREE_PHASE">Slip Ring</option>
                 </select>
               </div>
               <div>

@@ -1,1 +1,1 @@
-const { PrismaClient } = require('@prisma/client'); const prisma = new PrismaClient(); async function main() { console.log(await prisma.uploadedCatalog.findMany()); console.log(await prisma.reviewQueueItem.findMany()); } main();
+const { PrismaClient } = require('@prisma/client'); const prisma = new PrismaClient(); async function main() { console.log(await prisma.uploadedCatalog.findMany()); } main();

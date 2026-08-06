@@ -13,13 +13,6 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const catalog = await prisma.uploadedCatalog.findUnique({
       where: { id },
-      include: {
-        _count: { select: { reviewItems: true } },
-        reviewItems: {
-          orderBy: { createdAt: 'desc' },
-          take: 50,
-        },
-      },
     });
 
     if (!catalog) {
@@ -75,11 +68,6 @@ export async function POST(_req: NextRequest, { params }: RouteParams) {
     if (!catalog) {
       return NextResponse.json({ error: 'Catalog not found' }, { status: 404 });
     }
-
-    // Delete existing review items for this catalog
-    await prisma.reviewQueueItem.deleteMany({
-      where: { catalogId: id },
-    });
 
     // Reset catalog status
     await prisma.uploadedCatalog.update({

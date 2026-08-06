@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { toJsonField } from '@/lib/json-helpers';
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -14,6 +15,9 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
       include: {
         specs: true,
         datasheets: {
+          orderBy: { generatedAt: 'desc' },
+        },
+        drawings: {
           orderBy: { generatedAt: 'desc' },
         },
         creator: {
@@ -84,7 +88,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
         protection: specs.protection !== undefined ? (specs.protection as string) : undefined,
         remarks: specs.remarks !== undefined ? (specs.remarks as string) : undefined,
         selectedModel: specs.selectedModel !== undefined ? (specs.selectedModel as string) : undefined,
-        selectedData: specs.selectedData !== undefined ? (specs.selectedData as object) : undefined,
+        selectedData: specs.selectedData !== undefined ? toJsonField(specs.selectedData) : undefined,
       };
 
       // Remove undefined keys for a clean update
@@ -121,6 +125,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       include: {
         specs: true,
         datasheets: { orderBy: { generatedAt: 'desc' } },
+        drawings: { orderBy: { generatedAt: 'desc' } },
         creator: { select: { id: true, name: true, email: true } },
       },
     });

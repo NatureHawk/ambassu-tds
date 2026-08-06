@@ -1,27 +1,21 @@
-// Ambassu Motor TDS Management System - Database Schema
+// Ambassu Motor TDS Management System - Database Schema (SQLite)
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
 // ─── Authentication & Users ────────────────────────────────────────────────────
-
-enum Role {
-  ADMIN
-  ENGINEER
-  VIEWER
-}
 
 model User {
   id            String    @id @default(cuid())
   name          String
   email         String    @unique
   passwordHash  String
-  role          Role      @default(ENGINEER)
+  role          String    @default("ENGINEER") // ADMIN | ENGINEER | VIEWER
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -32,42 +26,28 @@ model User {
 
 // ─── Catalog & Motor Data ──────────────────────────────────────────────────────
 
-enum CatalogStatus {
-  UPLOADING
-  PROCESSING
-  COMPLETED
-  FAILED
-}
-
 model UploadedCatalog {
-  id            String        @id @default(cuid())
+  id            String   @id @default(cuid())
   fileName      String
   originalName  String
   filePath      String
   fileSize      Int
-  catalogType   String        @default("technical") // technical | pricing
-  status        CatalogStatus @default(UPLOADING)
+  catalogType   String   @default("technical") // technical | pricing
+  status        String   @default("UPLOADING") // UPLOADING | PROCESSING | COMPLETED | FAILED
   pageCount     Int?
   extractedRows Int?
   errorMessage  String?
   uploadedBy    String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@map("uploaded_catalogs")
-}
-
-enum MotorType {
-  THREE_PHASE
-  SINGLE_PHASE
-  BRAKE_MOTOR
-  SQUIRREL_CAGE
 }
 
 model MotorSeries {
   id          String    @id @default(cuid())
   name        String    @unique
-  motorType   MotorType
+  motorType   String    // THREE_PHASE | SINGLE_PHASE | BRAKE_MOTOR | SQUIRREL_CAGE
   phase       String?
   description String?
   verified    Boolean   @default(false)
@@ -146,8 +126,8 @@ model PricingRule {
   value         Float?   // percentage or fixed amount
   unit          String?  // % or INR
   applicability String?  // frame range or conditions
-  description   String?  @db.Text
-  notes         String?  @db.Text
+  description   String?
+  notes         String?
   sourceFile    String?
   sourcePage    Int?
   createdAt     DateTime @default(now())
@@ -158,26 +138,20 @@ model PricingRule {
 
 // ─── Enquiries ─────────────────────────────────────────────────────────────────
 
-enum EnquiryStatus {
-  DRAFT
-  IN_PROGRESS
-  COMPLETED
-  ARCHIVED
-}
-
 model Enquiry {
-  id               String        @id @default(cuid())
+  id               String   @id @default(cuid())
   customerName     String
   projectName      String
   enquiryReference String?
-  status           EnquiryStatus @default(DRAFT)
+  status           String   @default("DRAFT") // DRAFT | IN_PROGRESS | COMPLETED | ARCHIVED
   createdBy        String
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  creator          User          @relation(fields: [createdBy], references: [id])
+  creator          User     @relation(fields: [createdBy], references: [id])
   specs            EnquirySpec[]
   datasheets       GeneratedDatasheet[]
+  drawings         GeneratedDrawing[]
 
   @@map("enquiries")
 }
@@ -199,7 +173,11 @@ model EnquirySpec {
 
   // Recommendation results (filled after matching)
   selectedModel   String?
-  selectedData    Json?    // Full motor spec snapshot at time of selection
+  selectedData    String?  // JSON stored as text
+
+  // Review stage results
+  reviewedData    String?  // JSON stored as text
+  reviewStatus    String   @default("PENDING") // PENDING, REVIEWED
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -221,4 +199,86 @@ model GeneratedDatasheet {
   enquiry     Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
 
   @@map("generated_datasheets")
+}
+
+// ─── Drawing Catalogs ──────────────────────────────────────────────────────────
+
+model DrawingCatalog {
+  id                String    @id @default(cuid())
+  motorType         String    @unique   // e.g. "SQUIRREL_CAGE", "BRAKE_MOTOR"
+  motorTypeLabel    String               // e.g. "Squirrel Cage Motor"
+  templateFileName  String               // e.g. "SQ_CAGE_DES.pdf"
+  templateFilePath  String               // path to uploaded template PDF
+  verified          Boolean   @default(false)
+  verifiedBy        String?
+  verifiedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  dimensions        DrawingDimension[]
+
+  @@map("drawing_catalogs")
+}
+
+model DrawingDimension {
+  id                String         @id @default(cuid())
+  drawingCatalogId  String
+  frameSize         String         // e.g. "315S"
+  dimensions        String         // JSON stored as text: { "A": 508, "B": 406, ... }
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  drawingCatalog    DrawingCatalog @relation(fields: [drawingCatalogId], references: [id], onDelete: Cascade)
+
+  @@unique([drawingCatalogId, frameSize])
+  @@map("drawing_dimensions")
+}
+
+// ─── Generated Drawings ────────────────────────────────────────────────────────
+
+model GeneratedDrawing {
+  id          String   @id @default(cuid())
+  enquiryId   String
+  pdfUrl      String
+  pdfPath     String?
+  motorType   String?
+  frameSize   String?
+  generatedAt DateTime @default(now())
+
+  enquiry     Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@map("generated_drawings")
+}
+
+// ─── PDF Editor Assets ─────────────────────────────────────────────────────────
+
+model PdfAsset {
+  id          String   @id @default(cuid())
+  label       String
+  assetType   String   // SIGNATURE | LOGO | STAMP | CUSTOM
+  fileName    String
+  filePath    String
+  mimeType    String
+  fileSize    Int
+  createdBy   String   @default("system")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("pdf_assets")
+}
+
+// ─── PDF Editor Sessions ───────────────────────────────────────────────────────
+
+model PdfEditSession {
+  id              String   @id @default(cuid())
+  originalName    String
+  originalPath    String
+  editedPath      String?
+  status          String   @default("EDITING") // EDITING | SAVED
+  annotations     String?  // JSON stored as text
+  createdBy       String   @default("system")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("pdf_edit_sessions")
 }

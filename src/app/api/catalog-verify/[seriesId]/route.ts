@@ -84,6 +84,8 @@ export async function PATCH(
           value = INT_FIELDS.has(edit.field) ? parseInt(value, 10) : parseFloat(value);
           if (isNaN(value)) value = null;
         }
+      } else if (edit.field === 'frameSize' && typeof value === 'string') {
+        value = value.replace(/^[A-Za-z]+/, '').trim();
       }
 
       updates.push(

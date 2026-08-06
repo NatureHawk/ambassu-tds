@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
-import type { Prisma } from '@prisma/client';
+import { toJsonField } from '@/lib/json-helpers';
 
 // GET - List all enquiries with counts
 export async function GET(req: NextRequest) {
@@ -9,9 +9,9 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
 
-    const where: Prisma.EnquiryWhereInput = {};
+    const where: Record<string, any> = {};
     if (status) {
-      where.status = status as Prisma.EnumEnquiryStatusFilter;
+      where.status = status;
     }
 
     const enquiries = await prisma.enquiry.findMany({
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
                 protection: (specs.protection as string) || null,
                 remarks: (specs.remarks as string) || null,
                 selectedModel: (specs.selectedModel as string) || null,
-                selectedData: specs.selectedData || null,
+                selectedData: toJsonField(specs.selectedData) ?? undefined,
               },
             }
           : undefined,

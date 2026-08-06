@@ -259,6 +259,21 @@ body {
   color: var(--color-slate-500);
 }
 
+/* ─── Select Dropdown (dark theme) ─────────────────────────────── */
+
+select,
+select.input,
+select.input-engineering {
+  background-color: var(--color-slate-800);
+  color: var(--color-slate-50);
+}
+
+select option {
+  background-color: var(--color-slate-800);
+  color: var(--color-slate-50);
+  padding: 0.5rem;
+}
+
 /* ─── Button Styles ────────────────────────────────────────────── */
 
 .btn {

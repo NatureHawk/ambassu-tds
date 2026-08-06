@@ -10,6 +10,7 @@ import {
   LogOut,
   Zap,
   Calculator,
+  PenTool,
 } from 'lucide-react';
 
 interface UserInfo {
@@ -28,6 +29,7 @@ const navLinks = [
   { href: '/price-estimator', label: 'Price Estimator', icon: Calculator },
   { href: '/review', label: 'Catalog Verify', icon: CheckSquare },
   { href: '/admin/catalogs', label: 'Catalog Manager', icon: FolderOpen },
+  { href: '/pdf-editor', label: 'PDF Editor', icon: PenTool },
 ];
 
 const bottomLinks = [

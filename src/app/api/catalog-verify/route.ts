@@ -36,9 +36,29 @@ export async function GET() {
       verified: s.verified,
       verifiedBy: s.verifiedBy,
       verifiedAt: s.verifiedAt,
+      catalogType: 'technical' as const,
     }));
 
-    return NextResponse.json(catalogs);
+    // Also fetch drawing catalogs
+    const drawingCatalogs = await prisma.drawingCatalog.findMany({
+      include: { _count: { select: { dimensions: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const drawingTiles = drawingCatalogs.map((dc) => ({
+      id: dc.id,
+      name: dc.motorType,
+      friendlyName: dc.motorTypeLabel + ' — Drawing Dimensions',
+      motorType: dc.motorType,
+      recordCount: dc._count.dimensions,
+      importDate: dc.createdAt,
+      verified: dc.verified,
+      verifiedBy: dc.verifiedBy,
+      verifiedAt: dc.verifiedAt,
+      catalogType: 'drawing' as const,
+    }));
+
+    return NextResponse.json([...catalogs, ...drawingTiles]);
   } catch (error) {
     console.error('Failed to fetch catalog series:', error);
     return NextResponse.json({ error: 'Failed to fetch catalogs' }, { status: 500 });

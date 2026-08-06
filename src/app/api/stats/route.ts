@@ -12,8 +12,8 @@ export async function GET() {
       recentEnquiries,
     ] = await Promise.all([
       prisma.motorModel.count(),
-      prisma.reviewQueueItem.count({
-        where: { status: 'PENDING' },
+      prisma.motorSeries.count({
+        where: { verified: false },
       }),
       prisma.enquiry.count({
         where: {

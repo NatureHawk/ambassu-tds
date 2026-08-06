@@ -171,7 +171,7 @@ export default function CatalogManagerPage() {
     <div className="space-y-6">
       <PageHeader
         title="Catalog Manager"
-        subtitle="Upload and manage motor catalog PDF files for data extraction."
+        subtitle="Upload and manage motor catalog PDF files and drawing templates."
         actions={
           <button
             className="btn btn-primary"
@@ -182,6 +182,8 @@ export default function CatalogManagerPage() {
           </button>
         }
       />
+
+
 
       {/* Error Banner */}
       {error && (
@@ -390,6 +392,7 @@ export default function CatalogManagerPage() {
           )}
         </div>
       </div>
+
     </div>
   );
 }

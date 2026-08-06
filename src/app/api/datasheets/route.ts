@@ -67,6 +67,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (enquiry.specs[0].reviewStatus !== 'REVIEWED') {
+      return NextResponse.json(
+        { error: 'Technical Datasheet must be reviewed and finalized before PDF generation.' },
+        { status: 400 }
+      );
+    }
+
     // Prepare directory
     const generatedDir = path.join(process.cwd(), 'generated');
     await mkdir(generatedDir, { recursive: true });
@@ -76,7 +83,7 @@ export async function POST(req: NextRequest) {
     const pdfPath = path.join(generatedDir, fileName);
 
     // Render PDF to stream and pipe to file
-    const stream = await renderToStream(React.createElement(DatasheetTemplate, { enquiry }));
+    const stream = await renderToStream(React.createElement(DatasheetTemplate, { enquiry }) as any);
     
     await new Promise<void>((resolve, reject) => {
       const writeStream = createWriteStream(pdfPath);

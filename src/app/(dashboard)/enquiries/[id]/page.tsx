@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, use } from 'react';
 import PageHeader from '@/components/layout/PageHeader';
-import { Download, Edit, ArrowLeft, FileText, Settings, Trash2 } from 'lucide-react';
+import { Download, Edit, ArrowLeft, FileText, Settings, Trash2, Ruler, X, Eye, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -11,7 +11,10 @@ export default function EnquiryDetailPage({ params }: { params: Promise<{ id: st
   const { id } = use(params);
   const [enquiry, setEnquiry] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
+  const [generatingDWG, setGeneratingDWG] = useState(false);
+  const [drawingError, setDrawingError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     fetchEnquiry();
@@ -29,19 +32,34 @@ export default function EnquiryDetailPage({ params }: { params: Promise<{ id: st
     }
   };
 
-  const handleGeneratePDF = async () => {
-    setGenerating(true);
+  const handleGenerateDrawing = async () => {
+    setGeneratingDWG(true);
+    setDrawingError(null);
     try {
-      await fetch('/api/datasheets', {
+      const res = await fetch('/api/drawings/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enquiryId: id }),
       });
-      fetchEnquiry(); // Refresh to show new PDF
+      const data = await res.json();
+
+      if (!res.ok) {
+        setDrawingError(data.error || 'Failed to generate drawing PDF');
+        return;
+      }
+
+      // Show preview
+      if (data.pdfUrl) {
+        setPreviewUrl(data.pdfUrl);
+        setShowPreview(true);
+      }
+
+      fetchEnquiry();
     } catch (error) {
-      console.error('Failed to generate PDF', error);
+      console.error('Failed to generate drawing PDF', error);
+      setDrawingError('Failed to generate drawing PDF');
     } finally {
-      setGenerating(false);
+      setGeneratingDWG(false);
     }
   };
 
@@ -166,40 +184,165 @@ export default function EnquiryDetailPage({ params }: { params: Promise<{ id: st
         </div>
 
         <div className="space-y-6">
+          {/* Generate PDFs Card */}
           <div className="card-engineering p-6 border-blueprint">
             <h3 className="text-lg font-semibold text-slate-200 border-b border-slate-700 pb-3 mb-4 flex items-center">
               <FileText className="w-5 h-5 mr-2 text-cyan" /> 
-              Datasheets
+              Documents
             </h3>
             
+            {/* Review Technical Datasheet */}
             <button 
-              className="btn btn-primary w-full mb-6 glow-cyan flex justify-center"
-              onClick={handleGeneratePDF}
-              disabled={generating}
+              className="btn btn-primary w-full mb-3 glow-cyan flex justify-center items-center gap-2"
+              onClick={() => router.push(`/enquiries/${id}/datasheet`)}
             >
-              {generating ? 'Generating...' : 'Generate New PDF'}
+              <FileText className="w-4 h-4" />
+              Review Technical Datasheet
             </button>
 
-            <div className="space-y-3">
-              {enquiry.datasheets?.length === 0 ? (
-                <p className="text-slate-500 text-sm text-center">No datasheets generated yet.</p>
+            {/* Generate Drawing PDF */}
+            <button 
+              className="btn w-full mb-4 flex justify-center items-center gap-2 bg-[#1a3a5c] hover:bg-[#1e4a6e] text-cyan border border-cyan/30 hover:border-cyan/50 transition-all"
+              onClick={handleGenerateDrawing}
+              disabled={generatingDWG}
+            >
+              <Ruler className="w-4 h-4" />
+              {generatingDWG ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Generating...
+                </>
               ) : (
-                enquiry.datasheets?.map((ds: any) => (
-                  <div key={ds.id} className="bg-slate-800 p-3 rounded border border-slate-700 flex justify-between items-center group hover:border-cyan transition-colors">
-                    <div>
-                      <div className="text-sm font-medium text-slate-200">Rev {new Date(ds.generatedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-                      <div className="text-xs text-slate-500">{new Date(ds.generatedAt).toLocaleDateString()}</div>
-                    </div>
-                    <a href={ds.pdfUrl} download className="btn btn-ghost btn-sm text-cyan group-hover:bg-cyan/10">
-                      <Download className="w-4 h-4" />
-                    </a>
-                  </div>
-                ))
+                'Generate Drawing PDF'
               )}
-            </div>
+            </button>
+
+            {/* Drawing Error */}
+            {drawingError && (
+              <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-start gap-2">
+                <Trash2 className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p>{drawingError}</p>
+                  <button 
+                    onClick={() => setDrawingError(null)} 
+                    className="text-red-300 hover:text-red-200 mt-1 underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Technical Datasheets List */}
+            {enquiry.datasheets?.length > 0 && (
+              <div className="mb-4">
+                <p className="text-xs text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <FileText className="w-3 h-3" /> Technical Datasheets
+                </p>
+                <div className="space-y-2">
+                  {enquiry.datasheets?.map((ds: any) => (
+                    <div key={ds.id} className="bg-slate-800 p-3 rounded border border-slate-700 flex justify-between items-center group hover:border-cyan transition-colors">
+                      <div>
+                        <div className="text-sm font-medium text-slate-200">TDS Rev {new Date(ds.generatedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                        <div className="text-xs text-slate-500">{new Date(ds.generatedAt).toLocaleDateString()}</div>
+                      </div>
+                      <a href={ds.pdfUrl} download className="btn btn-ghost btn-sm text-cyan group-hover:bg-cyan/10">
+                        <Download className="w-4 h-4" />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Drawings List */}
+            {enquiry.drawings?.length > 0 && (
+              <div>
+                <p className="text-xs text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <Ruler className="w-3 h-3" /> Drawing PDFs
+                </p>
+                <div className="space-y-2">
+                  {enquiry.drawings?.map((dwg: any) => (
+                    <div key={dwg.id} className="bg-slate-800 p-3 rounded border border-[#1a3a5c] flex justify-between items-center group hover:border-cyan transition-colors">
+                      <div>
+                        <div className="text-sm font-medium text-slate-200">
+                          DWG {dwg.frameSize || ''} {new Date(dwg.generatedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                        </div>
+                        <div className="text-xs text-slate-500">{new Date(dwg.generatedAt).toLocaleDateString()}</div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => {
+                            setPreviewUrl(dwg.pdfUrl);
+                            setShowPreview(true);
+                          }}
+                          className="btn btn-ghost btn-sm text-slate-400 hover:text-cyan"
+                          title="Preview"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <a href={dwg.pdfUrl} download className="btn btn-ghost btn-sm text-cyan group-hover:bg-cyan/10">
+                          <Download className="w-4 h-4" />
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(!enquiry.datasheets?.length && !enquiry.drawings?.length) && (
+              <p className="text-slate-500 text-sm text-center">No documents generated yet.</p>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Drawing Preview Modal */}
+      {showPreview && previewUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl w-[90vw] h-[90vh] max-w-5xl flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-cyan/10 border border-cyan/20">
+                  <Ruler className="w-4 h-4 text-cyan" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-200">Drawing PDF Preview</h3>
+                  <p className="text-xs text-slate-500">Verify the drawing before exporting</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewUrl}
+                  download
+                  className="btn btn-primary btn-sm flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download
+                </a>
+                <button
+                  onClick={() => {
+                    setShowPreview(false);
+                    setPreviewUrl(null);
+                  }}
+                  className="btn btn-ghost btn-sm"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            {/* PDF Embed */}
+            <div className="flex-1 bg-slate-950">
+              <iframe
+                src={previewUrl}
+                className="w-full h-full border-0"
+                title="Drawing PDF Preview"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
